@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptoRecord Pro | Clinical Examination Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Libraries -->
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- FOUC prevention: apply saved theme before first paint -->
+    <script>
+        (function() { const t = localStorage.getItem('opto-theme'); if (t) document.documentElement.setAttribute('data-theme', t); })();
+    </script>
+    <style>
+        #report {
+            position: fixed;
+            left: -9999px;
+            top: 0;
+            width: 210mm;
+            padding: 20mm;
+            background: white;
+            color: black;
+            font-family: 'Inter', sans-serif;
+            z-index: -1;
+        }
+        .report-header { display: flex; justify-content: space-between; border-bottom: 2px solid #2563eb; padding-bottom: 1rem; margin-bottom: 2rem; }
+        .report-logo { font-size: 1.5rem; font-weight: 700; color: #2563eb; }
+        .report-section { margin-bottom: 1.5rem; }
+        .report-section h3 { font-size: 1.1rem; color: #1e40af; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.25rem; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .report-item { margin-bottom: 0.5rem; }
+        .report-label { font-weight: 600; color: #4b5563; font-size: 0.85rem; }
+        .report-value { color: #111827; font-size: 0.9rem; }
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+        .report-table th, .report-table td { border: 1px solid #e5e7eb; padding: 0.5rem; text-align: center; font-size: 0.85rem; }
+        .report-table th { background: #f9fafb; font-weight: 600; }
+        .report-footer { margin-top: 3rem; display: flex; justify-content: space-between; font-size: 0.8rem; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 1rem; }
+        #report h3 { border-bottom: 1px solid #000; padding-bottom: 3px; margin-top: 20px; }
+        #report table { border-collapse: collapse; font-size: 12px; }
+        #report th { background: #eee; }
+        .chips-container { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+        .chip-pick { font-size: 0.7rem; padding: 0.25rem 0.6rem; background: var(--background); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: var(--transition); color: var(--text-muted); }
+        .chip-pick:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+        .sle-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1rem; }
+        .sle-item-row { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="glass">
+            <div class="logo-area">
+                <div class="logo-icon"><i data-lucide="stethoscope"></i></div>
+                <div>
+                    <h1>OptoRecord Pro</h1>
+                    <p style="font-size: 0.75rem; color: var(--text-muted);">Clinical Examination Management</p>
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <div class="header-actions" style="display: flex; gap: 1rem;">
+                    <button class="btn btn-secondary" onclick="window.location.href='record.html'"><i data-lucide="archive"></i> Records</button>
+                    <button class="btn btn-secondary" onclick="window.location.href='index.html'"><i data-lucide="home"></i> Home</button>
+                    <button class="btn btn-secondary" onclick="navigateToDoc()"><i data-lucide="help-circle"></i> Docs</button>
+                    <button class="theme-toggle" id="theme-toggle"><i data-lucide="sun"></i></button>
+                </div>
+                <button class="btn btn-secondary" onclick="clearAll()"><i data-lucide="rotate-ccw"></i> Reset</button>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <main>
+                <!-- Section 1: Patient Details -->
+                <section class="section-card glass">
+                    <div class="section-header"><div class="section-num">01</div><h3>Patient Information</h3></div>
+                    <div class="grid-3">
+                        <!-- 1. MRD No -->
+                        <div class="input-group">
+                            <label>MRD No.</label>
+                            <div style="display: flex; gap: 0.5rem; width: 100%;">
+                                <input type="text" id="mrd" placeholder="MRD-8829" style="flex: 1;">
+                                <button type="button" class="btn btn-secondary" onclick="generateMRD()" style="padding: 0 0.75rem; font-size: 0.8rem; height: 38px; display: flex; align-items: center; justify-content: center; gap: 0.25rem;"><i data-lucide="sparkles" style="width: 14px; height: 14px;"></i> Auto</button>
+                            </div>
+                        </div>
+                        
+                        <!-- 2. Patient Name -->
+                        <div class="input-group">
+                            <label>Patient Name <span style="color:var(--danger)">*</span></label>
+                            <input type="text" id="name" placeholder="John Doe">
+                        </div>
+                        
+                        <!-- 3. Date of Exam -->
+                        <div class="input-group">
+                            <label>Date of Exam <span style="color:var(--danger)">*</span></label>
+                            <input type="date" id="examdate">
+                        </div>
+                        
+                        <!-- 4. Occupation -->
+                        <div class="input-group">
+                            <label>Occupation</label>
+                            <input type="text" id="occupation" list="occ-list" placeholder="e.g. IT Professional">
+                            <datalist id="occ-list">
+                                <option value="IT Professional (High Near Visual Demand)">IT Professional</option>
+                                <option value="Software Engineer (High Near Visual Demand)">Software Engineer</option>
+                                <option value="Professional Driver (High Distance Visual Demand)">Professional Driver</option>
+                                <option value="Jeweler / Watchmaker (Micro-near Visual Demand)">Jeweler / Watchmaker</option>
+                                <option value="Tailor / Seamstress (Micro-near Visual Demand)">Tailor / Seamstress</option>
+                                <option value="Student (General Multi-distance demand)">Student</option>
+                                <option value="Teacher (Distance & Near demand)">Teacher</option>
+                                <option value="Civil Engineer (Outdoor & Plans)">Civil Engineer</option>
+                                <option value="Pilot (Aviation Visual Standards)">Pilot</option>
+                                <option value="Senior Citizen (General & Reading)">Retired</option>
+                                <option value="Homemaker (General visual demand)">Homemaker</option>
+                            </datalist>
+                        </div>
+                        
+                        <!-- 5. Phone No -->
+                        <div class="input-group">
+                            <label>Phone No. <span style="color:var(--danger)">*</span></label>
+                            <input type="tel" id="phone" placeholder="e.g. +91 98765 43210" pattern="[0-9+ ]{10,15}">
+                        </div>
+                        
+                        <!-- 6. Age / Sex -->
+                        <div class="input-group">
+                            <label>Age / Sex</label>
+                            <div style="display: flex; gap: 0.5rem; width: 100%;">
+                                <input type="text" id="age" placeholder="Age" inputmode="numeric" pattern="[0-9]*" style="width: 55%;">
+                                <select id="sex" style="flex: 1;">
+                                    <option value="">Sex</option>
+                                    <option>Male</option>
+                                    <option>Female</option>
+                                    <option>Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2: Chief Complaints -->
+                <section class="section-card glass">
+                    <div class="section-header"><div class="section-num">02</div><h3>Chief Complaint</h3></div>
+                    <div class="input-group">
+                        <label>Primary Complaint</label>
+                        <div class="tags-container" id="cc-tags">
+                            <span class="tag" onclick="toggleTag(this, 'cc')">Blurred Vision</span>
+                            <span class="tag" onclick="toggleTag(this, 'cc')">Eye Pain</span>
+                            <span class="tag" onclick="toggleTag(this, 'cc')">Redness</span>
+                            <span class="tag" onclick="toggleTag(this, 'cc')">Watering</span>
+                            <span class="tag" onclick="toggleTag(this, 'cc')">Headache</span>
+                            <span class="tag" onclick="toggleTag(this, 'cc')">Double Vision</span>
+                            <span class="tag" onclick="toggleTag(this, 'cc')">Eye Strain</span>
+                            <span class="tag" onclick="toggleTag(this, 'cc')">Second Opinion</span>
+                        </div>
+                        <input type="text" id="custom-cc" placeholder="+ Add other complaints..." style="margin-top: 0.5rem; border-style: dashed; width: 100%;">
+                    </div>
+                    <div class="grid-4" style="margin-top: 1.5rem;">
+                        <div class="input-group"><label>Duration</label><select id="cc-duration"><option value="">Select</option><option>1 Day</option><option>3 Days</option><option>1 Week</option><option>1 Month</option><option>6 Months</option><option>1 Year</option><option>Custom</option></select></div>
+                        <div class="input-group"><label>Vision Type</label><select id="cc-vision-type"><option value="">Select</option><option>Distance</option><option>Near</option><option>Both</option></select></div>
+                        <div class="input-group"><label>Eye Affected</label><select id="cc-eye"><option value="">Select</option><option>OD (Right Eye)</option><option>OS (Left Eye)</option><option>OU (Both Eyes)</option></select></div>
+                        <div class="input-group"><label>Onset</label><select id="cc-onset"><option value="">Select</option><option>Sudden</option><option>Gradual</option></select></div>
+                    </div>
+                    <div class="input-group" style="margin-top: 1.5rem;">
+                        <label>Associated Symptoms</label>
+                        <div class="tags-container" id="sym-tags">
+                            <span class="tag" onclick="toggleTag(this, 'sym')">Eye Pain</span>
+                            <span class="tag" onclick="toggleTag(this, 'sym')">Redness</span>
+                            <span class="tag" onclick="toggleTag(this, 'sym')">Watering</span>
+                            <span class="tag" onclick="toggleTag(this, 'sym')">Dryness</span>
+                            <span class="tag" onclick="toggleTag(this, 'sym')">Itching</span>
+                            <span class="tag" onclick="toggleTag(this, 'sym')">Burning</span>
+                            <span class="tag" onclick="toggleTag(this, 'sym')">Foreign Body</span>
+                        </div>
+                        <div class="chips-container">
+                            <span class="chip-pick" onclick="addChipValue('custom-sym', 'Photophobia')">Photophobia</span>
+                            <span class="chip-pick" onclick="addChipValue('custom-sym', 'Flashers')">Flashers</span>
+                            <span class="chip-pick" onclick="addChipValue('custom-sym', 'Floaters')">Floaters</span>
+                            <span class="chip-pick" onclick="addChipValue('custom-sym', 'Night Blindness')">Night Blindness</span>
+                        </div>
+                        <input type="text" id="custom-sym" placeholder="+ Add other symptoms..." style="margin-top: 0.5rem; border-style: dashed;">
+                    </div>
+                </section>
+
+                <!-- Section 5: Clinical Examination -->
+                <section class="section-card glass" id="clinical-examination">
+                    <div class="section-header"><div class="section-num">03</div><h3>Clinical Examination</h3></div>
+
+                    <div class="grid-2">
+                        <div class="input-group"><label>EOM</label><select id="eom"><option value="">Select</option><option>Full — all directions</option><option>Restricted</option><option>Nystagmus noted</option></select></div>
+                        <div class="input-group"><label>Pupils</label><select id="pupils"><option value="">Select</option><option>PERRLA</option><option>Unequal (Anisocoria)</option><option>RAPD Present</option><option>Sluggish reaction</option></select></div>
+                    </div>
+
+                    <div style="margin-top: 1.5rem;">
+                        <label style="font-size: 0.73rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Cover Test</label>
+                        <div class="grid-2" style="margin-top: 0.5rem;">
+                            <div style="border: 1px solid var(--border); padding: 0.5rem; border-radius: 8px;">
+                                <label style="font-size: 0.65rem;">Distance (D)</label>
+                                <select id="ct-dist"><option value="">Deviation</option><option>Orthophoria</option><option>Esophoria</option><option>Exophoria</option><option>Hyperphoria</option></select>
+                                <input type="text" id="ct-dist-mag" placeholder="Magnitude e.g. 6Δ" style="margin-top: 5px;">
+                            </div>
+                            <div style="border: 1px solid var(--border); padding: 0.5rem; border-radius: 8px;">
+                                <label style="font-size: 0.65rem;">Near (N)</label>
+                                <select id="ct-near"><option value="">Deviation</option><option>Orthophoria</option><option>Esophoria</option><option>Exophoria</option><option>Hyperphoria</option></select>
+                                <input type="text" id="ct-near-mag" placeholder="Magnitude e.g. 4Δ" style="margin-top: 5px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr style="margin: 2rem 0; border: none; border-top: 1px dashed var(--border);">
+
+                    <div class="grid-2">
+                        <div class="input-group">
+                            <label>Intraocular Pressure (IOP)</label>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <input type="number" id="iop-od" placeholder="OD" style="flex: 1;">
+                                <input type="number" id="iop-os" placeholder="OS" style="flex: 1;">
+                                <span style="font-size: 0.7rem;">mmHg</span>
+                            </div>
+                        </div>
+                        <div class="input-group"><label>IOP Method</label><select id="iop-method"><option>Non-contact tonometry (NCT)</option><option>Goldmann Applanation</option><option>iCare Rebound</option></select></div>
+                    </div>
+
+                    <hr style="margin: 2rem 0; border: none; border-top: 1px dashed var(--border);">
+
+                    <h4 style="font-size: 0.9rem; color: var(--accent); margin-bottom: 1rem;">Slit Lamp Examination (SLE)</h4>
+                    <div class="sle-details-grid">
+                        <div>
+                            <p style="font-size: 0.7rem; font-weight: bold; color: var(--accent); margin-bottom: 0.5rem;">RIGHT EYE (OD)</p>
+                            <div class="tags-container" id="sle-od-quick" style="margin-bottom: 0.75rem;">
+                                <span class="tag tag-sm" onclick="toggleTag(this, 'sle_od')">Clear</span>
+                                <span class="tag tag-sm" onclick="toggleCustomTag('sle_od')">Customise</span>
+                            </div>
+                            <div class="sle-item-row"><label>Eyelid</label><input type="text" id="sle-od-lid" list="eyelid-list" placeholder="Normal"></div>
+                            <div class="sle-item-row"><label>Conjunctiva</label><input type="text" id="sle-od-conj" list="conj-list" placeholder="Clear"></div>
+                            <div class="sle-item-row"><label>Cornea</label><input type="text" id="sle-od-cornea" list="cornea-list" placeholder="Clear"></div>
+                            <div class="sle-item-row"><label>Lens</label><input type="text" id="sle-od-lens" list="lens-list" placeholder="Clear"></div>
+                        </div>
+                        <div>
+                            <p style="font-size: 0.7rem; font-weight: bold; color: var(--accent); margin-bottom: 0.5rem;">LEFT EYE (OS)</p>
+                            <div class="tags-container" id="sle-os-quick" style="margin-bottom: 0.75rem;">
+                                <span class="tag tag-sm" onclick="toggleTag(this, 'sle_os')">Clear</span>
+                                <span class="tag tag-sm" onclick="toggleCustomTag('sle_os')">Customise</span>
+                            </div>
+                            <div class="sle-item-row"><label>Eyelid</label><input type="text" id="sle-os-lid" list="eyelid-list" placeholder="Normal"></div>
+                            <div class="sle-item-row"><label>Conjunctiva</label><input type="text" id="sle-os-conj" list="conj-list" placeholder="Clear"></div>
+                            <div class="sle-item-row"><label>Cornea</label><input type="text" id="sle-os-cornea" list="cornea-list" placeholder="Clear"></div>
+                            <div class="sle-item-row"><label>Lens</label><input type="text" id="sle-os-lens" list="lens-list" placeholder="Clear"></div>
+                        </div>
+                    </div>
+
+                    <datalist id="eyelid-list"><option>Normal</option><option>Ptosis</option><option>Entropion</option><option>Ectropion</option></datalist>
+                    <datalist id="conj-list"><option>Clear</option><option>Congested</option><option>Follicles</option><option>Pterygium</option></datalist>
+                    <datalist id="cornea-list"><option>Clear</option><option>Hazy</option><option>Ulcer</option><option>Scar</option></datalist>
+                    <datalist id="lens-list"><option>Clear</option><option>NS Grade 1</option><option>NS Grade 2</option><option>PSC</option><option>IOL</option></datalist>
+
+                    <div style="margin-top: 1.5rem;">
+                        <h4 style="font-size: 0.9rem; color: var(--accent); margin-bottom: 1rem;">Fundus Examination</h4>
+                        <div class="input-group" style="margin-bottom: 1rem;"><label>Method</label><select id="fundus-method"><option value="">Select</option><option>Direct Ophthalmoscopy</option><option>Indirect Ophthalmoscopy</option><option>Slit Lamp Biomicroscopy (78D/90D)</option></select></div>
+                        <div class="sle-details-grid">
+                            <div>
+                                <p style="font-size: 0.7rem; font-weight: bold; color: var(--accent); margin-bottom: 0.5rem;">RIGHT EYE (OD)</p>
+                                <div class="tags-container" id="fundus-od-quick" style="margin-bottom: 0.75rem;"><span class="tag tag-sm" onclick="toggleTag(this, 'fundus_od')">Clear</span><span class="tag tag-sm" onclick="toggleCustomTag('fundus_od')">Customise</span></div>
+                                <div class="sle-item-row"><label>Disc</label><input type="text" id="fundus-od-disc" placeholder="Normal, C:D 0.3"></div>
+                                <div class="sle-item-row"><label>Macula</label><input type="text" id="fundus-od-macula" placeholder="Foveal reflex +"></div>
+                                <div class="sle-item-row"><label>Vessels</label><input type="text" id="fundus-od-vessels" placeholder="Normal calibre"></div>
+                            </div>
+                            <div>
+                                <p style="font-size: 0.7rem; font-weight: bold; color: var(--accent); margin-bottom: 0.5rem;">LEFT EYE (OS)</p>
+                                <div class="tags-container" id="fundus-os-quick" style="margin-bottom: 0.75rem;"><span class="tag tag-sm" onclick="toggleTag(this, 'fundus_os')">Clear</span><span class="tag tag-sm" onclick="toggleCustomTag('fundus_os')">Customise</span></div>
+                                <div class="sle-item-row"><label>Disc</label><input type="text" id="fundus-os-disc" placeholder="Normal, C:D 0.3"></div>
+                                <div class="sle-item-row"><label>Macula</label><input type="text" id="fundus-os-macula" placeholder="Foveal reflex +"></div>
+                                <div class="sle-item-row"><label>Vessels</label><input type="text" id="fundus-os-vessels" placeholder="Normal calibre"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 6: Diagnosis & Plan -->
+                <section class="section-card glass">
+                    <div class="section-header"><div class="section-num">04</div><h3>Diagnosis &amp; Plan</h3></div>
+                    <div class="grid-2">
+                        <div class="input-group"><label>Optometrist Name</label><input type="text" id="dr-optom" placeholder="Enter Optometrist Name"></div>
+                        <div class="input-group"><label>Ophthalmologist Name</label><input type="text" id="dr-ophthal" placeholder="Enter Ophthalmologist Name"></div>
+                    </div>
+                    <div class="input-group" style="margin-top: 1.5rem;"><label>Remarks / Diagnosis</label><textarea id="diag" placeholder="e.g. Myopia OD, OS"></textarea></div>
+                    <div class="input-group" style="margin-top: 1.5rem;"><label>Prescription / Advice</label><textarea id="advice" placeholder="e.g. Prescribe single vision distance glasses"></textarea></div>
+                    <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: flex-end; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" onclick="exportToExcel()"><i data-lucide="sheet"></i> Download Excel</button>
+                        <button class="btn btn-secondary" onclick="generatePDF()"><i data-lucide="file-down"></i> Download PDF</button>
+                        <button class="btn btn-secondary" onclick="printRecord()"><i data-lucide="printer"></i> Print Record</button>
+                        <button class="btn btn-secondary" style="color: var(--accent); border-color: var(--accent);" onclick="shareRecord()"><i data-lucide="share-2"></i> Share Record</button>
+                        <button class="btn btn-primary" onclick="saveRecord()"><i data-lucide="save"></i> Save Record</button>
+                    </div>
+                </section>
+            </main>
+
+            <aside class="sidebar">
+                <div class="summary-inner glass">
+                    <div class="summary-header">
+                        <h3 style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="file-text" style="color: var(--accent);"></i> Case Summary</h3>
+                    </div>
+                    <div id="live-summary" class="summary-content">
+                        <p style="color: var(--text-muted); text-align: center; padding: 2rem 0;">Start filling the form to generate a live clinical summary.</p>
+                    </div>
+                    <div style="margin-top: 2rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                        <button class="btn btn-primary" onclick="saveRecord()" style="width: 100%; justify-content: center;"><i data-lucide="save"></i> Save Record</button>
+                        <button class="btn btn-secondary" onclick="generatePDF()" style="width: 100%; justify-content: center;"><i data-lucide="file-down"></i> Download PDF</button>
+                        <button class="btn btn-secondary" onclick="exportToExcel()" style="width: 100%; justify-content: center;"><i data-lucide="sheet"></i> Download Excel</button>
+                        <button class="btn btn-secondary" onclick="shareRecord()" style="width: 100%; justify-content: center; color: var(--accent); border-color: var(--accent);"><i data-lucide="share-2"></i> Share Record</button>
+                        <button class="btn btn-secondary" onclick="copySummaryText()" style="width: 100%; justify-content: center;"><i data-lucide="copy"></i> Copy Note</button>
+                        <!--
+                        <button class="btn btn-primary" onclick="saveRecord()"><i data-lucide="save"></i> Save Record</button>
+                        <button class="btn btn-secondary" onclick="copySummaryText()"><i data-lucide="copy"></i> Copy Note</button>
+                        -->
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Hidden Report Template for PDF Generation -->
+    <div id="report" style="position:absolute; left:-9999px; top:0; width:800px; background:#fff; padding:30px; font-family:Arial; color:#000;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #000; padding-bottom:10px;">
+            <div><h2 style="margin:0;">OptoRecord Clinical Suite</h2><p style="margin:0; font-size:12px;">Professional Clinical Examination Record</p></div>
+            <div style="font-size:12px;" id="report-date"></div>
+        </div>
+        <h3 style="border-bottom:1px solid #eee; padding-bottom:5px; margin-top:20px;">Patient Details</h3>
+        <p style="font-size:14px; line-height:1.6;"><strong>Name:</strong> <span id="r-name"></span> | <strong>Age/Sex:</strong> <span id="r-age-sex"></span><br><strong>MRD:</strong> <span id="r-mrd"></span> | <strong>Occupation:</strong> <span id="r-occ"></span> | <strong>Phone:</strong> <span id="r-phone"></span></p>
+        <h3 style="border-bottom:1px solid #eee; padding-bottom:5px; margin-top:20px;">Chief Complaint</h3>
+        <p style="font-size:14px;" id="r-cc"></p>
+
+        <h3 style="border-bottom:1px solid #eee; padding-bottom:5px; margin-top:20px;">Clinical Examination Findings</h3>
+        <p style="font-size:13px; line-height:1.6;">
+            <strong>IOP:</strong> OD: <span id="r-iop-od"></span> | OS: <span id="r-iop-os"></span> (<span id="r-iop-method"></span>)<br>
+            <strong>EOM:</strong> <span id="r-eom"></span> | <strong>Pupils:</strong> <span id="r-pupils"></span>
+        </p>
+        <div style="display:flex; gap:20px; margin-top:10px;">
+            <div style="flex:1;">
+                <h4 style="font-size:12px; margin-bottom:5px; border-bottom:1px solid #eee;">Slit Lamp (SLE)</h4>
+                <p style="font-size:12px;"><strong>OD:</strong> <span id="r-sle-od"></span><br><strong>OS:</strong> <span id="r-sle-os"></span></p>
+            </div>
+            <div style="flex:1;">
+                <h4 style="font-size:12px; margin-bottom:5px; border-bottom:1px solid #eee;">Fundus Examination</h4>
+                <p style="font-size:12px;"><strong>OD:</strong> <span id="r-fundus-od"></span><br><strong>OS:</strong> <span id="r-fundus-os"></span></p>
+            </div>
+        </div>
+
+        <h3 style="border-bottom:1px solid #eee; padding-bottom:5px; margin-top:20px;">Diagnosis</h3>
+        <p style="font-size:14px; font-weight:bold; color:#2563eb;" id="r-diag"></p>
+        <h3 style="border-bottom:1px solid #eee; padding-bottom:5px; margin-top:20px;">Management / Advice</h3>
+        <p style="font-size:14px;" id="r-advice"></p>
+        <div style="margin-top:60px; text-align:right;">
+            <p style="margin:0; font-weight:bold;" id="r-clinician"></p>
+            <p style="margin:0; font-size:12px;">Optometrist Signature</p>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

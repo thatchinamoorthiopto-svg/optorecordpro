@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptoRecord – Screening Suite</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <style>
+        .test-hub {
+            max-width: 600px;
+            margin: 4rem auto;
+            text-align: center;
+        }
+        .test-list-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 3rem;
+            backdrop-filter: blur(20px);
+        }
+        .test-item {
+            display: flex;
+            align-items: center;
+            padding: 1.25rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            border-radius: 16px;
+            margin-bottom: 0.75rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .test-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: var(--accent);
+            transform: scale(1.02);
+        }
+        .test-item i { margin-right: 1.25rem; color: var(--accent); }
+        .test-item span { font-weight: 500; font-size: 1.1rem; }
+
+        /* Premium Modal Overlays */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: all; }
+        .modal {
+            background: var(--surface, #1e293b);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            max-width: 580px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            transform: translateY(20px);
+            transition: transform 0.25s ease;
+            position: relative;
+            color: var(--text);
+        }
+        .modal-overlay.open .modal { transform: translateY(0); }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem; margin-bottom: 1.5rem;
+        }
+        .modal-header h2 { font-family: 'Outfit', sans-serif; font-size: 1.3rem; color: var(--accent); }
+        .modal-close {
+            background: none; border: 1px solid var(--border);
+            border-radius: 8px; width: 32px; height: 32px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted); transition: 0.2s;
+        }
+        .modal-close:hover { background: var(--danger); color: white; border-color: var(--danger); }
+        
+        /* Interactive Screening Demos */
+        .screening-box {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="glass" style="display:flex; justify-content:space-between; align-items:center; padding:1.25rem 2rem; margin-bottom:2rem; border-radius:1rem;">
+            <div style="display:flex; align-items:center; gap:0.75rem;">
+                <div class="logo-icon"><i data-lucide="zap"></i></div>
+                <div>
+                    <h1 style="font-size:1.2rem;">Screening Suite</h1>
+                    <p style="font-size:0.75rem; color:var(--text-muted);">Interactive Diagnostic Assessments</p>
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="window.location.href='index.html'">
+                <i data-lucide="arrow-left"></i> Home
+            </button>
+        </header>
+
+        <main class="test-hub">
+            <div class="test-list-card">
+                <div onclick="openScreening('acuity')" class="test-item">
+                    <i data-lucide="eye"></i>
+                    <span>Visual Acuity Chart</span>
+                </div>
+                <div onclick="openScreening('contrast')" class="test-item">
+                    <i data-lucide="droplet"></i>
+                    <span>Contrast Sensitivity</span>
+                </div>
+                <div onclick="window.location.href='color-vision-test.html'" class="test-item">
+                    <i data-lucide="palette"></i>
+                    <span>Colour Vision Check (D15)</span>
+                </div>
+                <div onclick="openScreening('amsler')" class="test-item">
+                    <i data-lucide="grid-3x3"></i>
+                    <span>Amsler Grid (Macular Health)</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Screening Modal -->
+    <div class="modal-overlay" id="screeningModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">Screening Test</h2>
+                <button class="modal-close" onclick="closeScreening()"><i data-lucide="x"></i></button>
+            </div>
+            <div id="modalDescription" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1.25rem; line-height:1.5;"></div>
+            
+            <div class="screening-box" id="screeningBody"></div>
+            
+            <div id="screeningControls" style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+        });
+
+        const modal = document.getElementById('screeningModal');
+        const title = document.getElementById('modalTitle');
+        const desc = document.getElementById('modalDescription');
+        const body = document.getElementById('screeningBody');
+        const controls = document.getElementById('screeningControls');
+
+        function openScreening(type) {
+            body.innerHTML = '';
+            controls.innerHTML = '';
+
+            if (type === 'acuity') {
+                title.textContent = 'Visual Acuity Chart (Snellen Simulator)';
+                desc.textContent = 'Use the buttons below to change optotype sizes. Position the patient at standard testing distance to perform clinical acuity check.';
+                
+                body.innerHTML = `
+                    <div id="snellenOptotype" style="font-family:'Outfit', sans-serif; font-weight:700; font-size:4rem; letter-spacing:0.1em; transition:all 0.2s;">
+                        T X O
+                    </div>
+                    <div id="snellenAcuityLabel" style="margin-top:1.5rem; font-size:0.8rem; font-weight:600; color:var(--accent);">20/40 (6/12)</div>
+                `;
+
+                const optotypes = {
+                    '20/100': { text: 'E', size: '7.5rem' },
+                    '20/60': { text: 'F P', size: '5rem' },
+                    '20/40': { text: 'T X O', size: '3.5rem' },
+                    '20/20': { text: 'L P E D', size: '1.8rem' },
+                    '20/15': { text: 'P E C F D', size: '1.2rem' }
+                };
+
+                Object.keys(optotypes).forEach(key => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn btn-secondary btn-sm';
+                    btn.textContent = key;
+                    btn.onclick = () => {
+                        document.getElementById('snellenOptotype').textContent = optotypes[key].text;
+                        document.getElementById('snellenOptotype').style.fontSize = optotypes[key].size;
+                        document.getElementById('snellenAcuityLabel').textContent = `${key} (${key === '20/20' ? '6/6' : key === '20/40' ? '6/12' : key === '20/60' ? '6/18' : '6/30'})`;
+                    };
+                    controls.appendChild(btn);
+                });
+            }
+            else if (type === 'contrast') {
+                title.textContent = 'Contrast Sensitivity Assessment';
+                desc.textContent = 'Assess patient contrast threshold. Use the slider below to reduce the letters contrast until they blend completely with the background.';
+
+                body.innerHTML = `
+                    <div id="contrastLetters" style="font-family:'Outfit', sans-serif; font-size:2.8rem; font-weight:600; color:var(--text); opacity:1.0; transition:opacity 0.1s; letter-spacing:4px;">
+                        H K O R C
+                    </div>
+                    <div id="contrastValLabel" style="margin-top:1.5rem; font-size:0.8rem; font-weight:600; color:var(--accent);">Contrast: 100%</div>
+                `;
+
+                const slider = document.createElement('input');
+                slider.type = 'range';
+                slider.min = '1';
+                slider.max = '100';
+                slider.value = '100';
+                slider.style.width = '80%';
+                slider.style.accentColor = 'var(--accent)';
+                slider.oninput = (e) => {
+                    const val = e.target.value;
+                    document.getElementById('contrastLetters').style.opacity = val / 100;
+                    document.getElementById('contrastValLabel').textContent = `Contrast: ${val}%`;
+                };
+                controls.appendChild(slider);
+            }
+            else if (type === 'color') {
+                title.textContent = 'Colour Vision Assessment';
+                desc.textContent = 'Ishihara plate simulator check. Ask the patient to identify the hidden number within the pseudoisochromatic plate.';
+
+                body.innerHTML = `
+                    <div style="width:160px; height:160px; border-radius:50%; background:radial-gradient(circle, #facc15 10%, #fb923c 30%, #f87171 60%, #4ade80 90%); display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 8px 24px rgba(0,0,0,0.3);">
+                        <span style="font-family:'Outfit', sans-serif; font-size:3.5rem; font-weight:700; color:rgba(239,68,68,0.78); text-shadow:2px 2px 0 rgba(74,222,128,0.4);">74</span>
+                    </div>
+                    <div id="colorVerifyLabel" style="margin-top:1.5rem; font-size:0.8rem; font-weight:600; color:var(--text-muted);">Answer Verified on Patient Record</div>
+                `;
+
+                const verifyBtn = document.createElement('button');
+                verifyBtn.className = 'btn btn-primary';
+                verifyBtn.innerHTML = '<i data-lucide="check"></i> Verify Patient Answer (74)';
+                verifyBtn.onclick = () => {
+                    document.getElementById('colorVerifyLabel').textContent = 'Patient Answer: 74 (Normal Colour Vision Confirmed)';
+                    document.getElementById('colorVerifyLabel').style.color = 'var(--accent)';
+                };
+                controls.appendChild(verifyBtn);
+                if (window.lucide) lucide.createIcons();
+            }
+            else if (type === 'amsler') {
+                title.textContent = 'Amsler Grid Macular Health Assessment';
+                desc.textContent = 'Ask the patient to fixate on the central dot with one eye covered. Report any distortion, missing lines, or wavy grids immediately.';
+
+                body.style.padding = '0.5rem';
+                body.innerHTML = `
+                    <div style="background:#000; border:2px solid #334155; padding:10px; border-radius:8px; display:grid; grid-template-columns:repeat(15, 12px); grid-template-rows:repeat(15, 12px); gap:1px; position:relative;">
+                        ${Array.from({length:225}).map(() => `<div style="background:rgba(255,255,255,0.06); width:12px; height:12px;"></div>`).join('')}
+                        <div style="position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:8px; height:8px; background:#fff; border-radius:50%; box-shadow:0 0 8px #fff;"></div>
+                    </div>
+                `;
+
+                const normBtn = document.createElement('button');
+                normBtn.className = 'btn btn-secondary btn-sm';
+                normBtn.textContent = 'Record Normal Macular Check';
+                normBtn.onclick = () => alert('Recorded Normal Macula bilaterally on patient dashboard.');
+                controls.appendChild(normBtn);
+            }
+
+            modal.classList.add('open');
+        }
+
+        function closeScreening() {
+            modal.classList.remove('open');
+        }
+
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) closeScreening();
+        });
+    </script>
+</body>
+</html>

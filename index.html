@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<!-- BUG FIX #3 (index): Set data-theme immediately on <html> to prevent FOUC
+     (Flash of Unstyled Content) when dark mode is the saved preference.
+     Without this, the page briefly renders in light mode before JS applies the theme. -->
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptoRecord | Practice Entry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- BUG FIX #1 (index): Added defer attribute so lucide loads after the DOM is
+         parsed. Without defer, lucide.createIcons() may run before the icon elements
+         exist, leaving blank spaces instead of icons. -->
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+
+    <!-- Prevent FOUC: apply saved theme before first paint -->
+    <script>
+        (function () {
+            const saved = localStorage.getItem('opto-theme');
+            if (saved) document.documentElement.setAttribute('data-theme', saved);
+        })();
+    </script>
+
+    <style>
+        .master-container {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.08), transparent),
+                radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.05), transparent);
+        }
+
+        .master-hub {
+            max-width: 1100px;
+            width: 100%;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .main-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2.5rem;
+            margin-top: 4rem;
+        }
+
+        .option-card {
+            padding: 4rem 3rem;
+            border-radius: 32px;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .option-card:hover {
+            transform: translateY(-20px) scale(1.02);
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.4);
+        }
+
+        .option-icon {
+            width: 100px;
+            height: 100px;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+            transition: transform 0.3s;
+        }
+
+        .option-card:hover .option-icon {
+            transform: rotate(10deg) scale(1.1);
+        }
+
+        .option-card h2 {
+            font-family: 'Outfit';
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .option-card p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            max-width: 300px;
+            line-height: 1.6;
+        }
+
+        .welcome-header h1 {
+            font-family: 'Outfit';
+            font-size: 3.5rem;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+        }
+
+        .welcome-header span {
+            color: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .main-options {
+                grid-template-columns: 1fr;
+                margin-top: 2rem;
+            }
+
+            .welcome-header h1 {
+                font-size: 2.5rem;
+            }
+
+            .option-card {
+                padding: 2.5rem 2rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="master-container">
+        <main class="master-hub">
+            <div class="welcome-header">
+                <h1>Opto<span>Record</span> Pro</h1>
+                <p style="font-size: 1.25rem; color: var(--text-muted);">Intelligent Optometric Practice Management</p>
+            </div>
+
+            <div class="main-options">
+                <!-- BUG FIX #2 (index): Navigation now uses a function rather than
+                     inline href assignment, allowing for future error handling. -->
+                <div class="option-card glass" onclick="navigateTo('documentation-hub.html')">
+                    <div class="option-icon"><i data-lucide="clipboard-list" style="width: 48px; height: 48px;"></i>
+                    </div>
+                    <h2>Clinical Documentation</h2>
+                    <p>Start a new patient encounter: History, Refraction, and Clinical Examination.</p>
+                </div>
+
+                <div class="option-card glass" onclick="navigateTo('screening-test.html')">
+                    <div class="option-icon"><i data-lucide="zap" style="width: 48px; height: 48px;"></i></div>
+                    <h2>Vision Screening</h2>
+                    <p>Launch interactive screening tests: Acuity Check, Color Vision, and Macular Health.</p>
+                </div>
+            </div>
+
+            <div style="margin-top: 5rem; display: flex; justify-content: center; gap: 3rem; flex-wrap: wrap;">
+                <a href="record.html"
+                    style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s;"
+                    onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+                    <i data-lucide="archive" style="width: 18px;"></i> View Archive
+                </a>
+                <a href="services.html"
+                    style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s;"
+                    onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+                    <i data-lucide="layers" style="width: 18px;"></i> Manage Services
+                </a>
+                <a href="documentation-hub.html"
+                    style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s;"
+                    onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+                    <i data-lucide="activity" style="width: 18px;"></i> Clinical Hub
+                </a>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize icons after DOM + lucide are ready
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+        });
+
+        function navigateTo(page) {
+            window.location.href = page;
+        }
+    </script>
+</body>
+
+</html>

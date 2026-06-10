@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Amsler Grid Test | OptoRecord Pro</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#0a0a0a; font-family:system-ui,-apple-system,'Segoe UI',sans-serif; padding:20px; min-height:100vh; display:flex; justify-content:center; align-items:flex-start; }
+    .container { max-width:1100px; width:100%; background:#fefcf7; border-radius:28px; padding:28px; box-shadow:0 20px 40px rgba(0,0,0,0.3); }
+    h2 { font-size:1.3rem; font-weight:600; color:#1f3a4b; margin-bottom:4px; }
+    .sub { color:#5a6e7c; font-size:0.8rem; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid #e2e8f0; }
+    .warning-banner { background:#fff3cd; border:1px solid #ffc107; border-radius:12px; padding:10px 16px; font-size:0.75rem; color:#856404; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+    .patient-row { display:flex; flex-wrap:wrap; gap:16px; margin-bottom:20px; }
+    .patient-field { display:flex; flex-direction:column; gap:4px; }
+    .patient-field label { font-size:0.7rem; font-weight:700; color:#5f7d9c; text-transform:uppercase; }
+    .patient-field input, .patient-field select { padding:8px 12px; border-radius:12px; border:1px solid #cfdfed; font-family:inherit; background:white; font-size:0.9rem; }
+    .btn-row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; align-items:center; }
+    button { padding:8px 20px; border-radius:40px; font-weight:500; cursor:pointer; font-family:inherit; font-size:0.85rem; border:1px solid #cbdde9; background:#eef2f8; color:#1f3a4b; }
+    button:hover { background:#dde6f0; }
+    .btn-eye { background:#1f3a4b; color:white; border:none; font-size:0.9rem; }
+    .btn-eye:hover { background:#2a4d62; }
+    .btn-eye.active { background:#2c7840; }
+    .btn-pdf { background:#2c6e9e; color:white; border:none; }
+    .btn-pdf:hover { background:#1e5a82; }
+    .btn-danger { background:#c25d3a; color:white; border:none; }
+    .btn-danger:hover { background:#a84d2f; }
+    .main-layout { display:flex; gap:24px; flex-wrap:wrap; justify-content:center; }
+    .grid-section { display:flex; flex-direction:column; align-items:center; gap:12px; }
+    .grid-wrap { background:#fff; border-radius:12px; padding:16px; box-shadow:0 4px 16px rgba(0,0,0,0.1); border:1px solid #e0eaf3; }
+    .grid-title { text-align:center; color:#1f3a4b; font-size:0.9rem; font-weight:600; margin-bottom:10px; letter-spacing:1px; }
+    canvas { display:block; cursor:crosshair; border:2px solid #1f3a4b; border-radius:4px; }
+    .grid-size-note { font-size:0.72rem; color:#7a8c9a; text-align:center; margin-top:6px; }
+    .mode-legend { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+    .legend-item { display:flex; align-items:center; gap:6px; font-size:0.8rem; color:#1f3a4b; cursor:pointer; padding:5px 12px; border-radius:40px; border:1.5px solid #e0eaf3; background:#f5f8fe; transition:all 0.2s; }
+    .legend-item.active { border-color:#2c6e9e; background:#e8f2fa; font-weight:600; }
+    .legend-dot { width:14px; height:14px; border-radius:50%; }
+    .sidebar { flex:1; min-width:260px; max-width:320px; display:flex; flex-direction:column; gap:16px; }
+    .panel { background:#f5f8fe; border-radius:16px; padding:18px; border:1px solid #e0eaf3; }
+    .panel h3 { font-size:0.95rem; font-weight:700; color:#1f3a4b; margin-bottom:12px; }
+    .instructions { font-size:0.82rem; line-height:1.7; color:#3a5060; }
+    .instructions ol { padding-left:18px; }
+    .instructions li { margin-bottom:6px; }
+    .hl { color:#2c6e9e; font-weight:600; }
+    .status-box { background:#1f3a4b; color:white; border-radius:12px; padding:12px 16px; font-size:0.85rem; margin-bottom:12px; }
+    .status-box .eye-label { font-size:1rem; font-weight:700; margin-bottom:4px; }
+    .defect-list { max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+    .defect-item { display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:white; border-radius:8px; font-size:0.8rem; border:1px solid #e0eaf3; }
+    .defect-type { display:flex; align-items:center; gap:8px; }
+    .rm-btn { background:none; border:none; cursor:pointer; color:#c25d3a; font-size:1.1rem; padding:0 4px; }
+    .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; text-align:center; }
+    .stat-val { font-size:2rem; font-weight:700; color:#2c6e9e; }
+    .stat-lbl { font-size:0.75rem; color:#7a8c9a; }
+    .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(100px); background:#1f3a4b; color:#fff; padding:10px 24px; border-radius:40px; font-size:0.85rem; font-weight:500; opacity:0; transition:all 0.3s; z-index:9999; }
+    .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:2000; align-items:center; justify-content:center; padding:20px; }
+    .modal-overlay.show { display:flex; }
+    .modal-box { background:#fefcf7; border-radius:20px; padding:28px; max-width:540px; width:100%; max-height:85vh; overflow-y:auto; box-shadow:0 20px 40px rgba(0,0,0,0.3); }
+    .modal-box h3 { color:#1f3a4b; font-size:1.2rem; margin-bottom:16px; }
+    .modal-close { float:right; background:none; border:none; font-size:1.4rem; cursor:pointer; color:#7a8c9a; }
+    .rpt-eye { background:#f5f8fe; border-radius:12px; padding:14px; margin-bottom:14px; border:1px solid #e0eaf3; }
+    .rpt-eye-title { font-weight:700; color:#1f3a4b; margin-bottom:8px; }
+    .rpt-tags { display:flex; flex-wrap:wrap; gap:6px; }
+    .rpt-tag { padding:3px 10px; border-radius:20px; font-size:0.78rem; color:white; }
+    .rpt-rec { background:#fff3cd; border:1px solid #ffc107; border-radius:12px; padding:12px 16px; font-size:0.82rem; color:#856404; margin-top:14px; }
+    @media(max-width:600px){
+      .main-layout{flex-direction:column;}
+      .sidebar{max-width:100%;min-width:unset;}
+      canvas{width:100% !important; max-width:300px; height:auto !important;}
+      .btn-row{gap:8px; flex-direction:column;}
+      button{padding:6px 14px;font-size:0.8rem;}
+      .patient-row{flex-direction:column; gap:12px;}
+      .patient-field{width:100%;}
+      .container{padding:16px;}
+      .sub{font-size:0.75rem;}
+    }
+  </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+</head>
+<body>
+<div class="container">
+  <h2>Amsler Grid Test</h2>
+  <div class="sub">Central visual field screening — OptoRecord Pro Clinical Suite</div>
+
+  <div class="warning-banner">
+    ⚠️ <div><strong>Screening tool only.</strong> Requires reading glasses if worn. Hold screen at arm's length (~30–40 cm). Cover one eye at a time. Consult an eye care professional for diagnosis.</div>
+  </div>
+
+<div class="patient-row">
+  <div class="patient-field"><label>Patient Name</label><input type="text" id="ptName" placeholder="Full name"></div>
+  <div class="patient-field"><label>Age</label><input type="number" id="ptAge" placeholder="Years" style="width:80px"></div>
+  <div class="patient-field"><label>Gender</label>
+    <select id="ptGender"><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select>
+  </div>
+  <div class="patient-field"><label>Test Date</label><input type="date" id="ptDate"></div>
+  <div class="patient-field"><label>PDF Eye Option</label><select id="pdfEyeOption"><option value="left">Left Eye</option><option value="right">Right Eye</option><option value="both">Both Eyes</option></select></div>
+</div>
+
+  <div class="btn-row">
+    <button class="btn-eye" id="btnL" onclick="startEye('left')">👁 Left Eye</button>
+    <button class="btn-eye" id="btnR" onclick="startEye('right')">👁 Right Eye</button>
+    <button onclick="resetGrid()">↺ Reset</button>
+    <button class="btn-pdf" onclick="exportPDF()">⬇ Export PDF</button>
+    <button class="btn-pdf" onclick="exportSingleEyePDF('left')">⬇ Export Left Eye PDF</button>
+    <button onclick="showReport()">📋 Report</button>
+    <button class="btn-danger" onclick="clearAll()">Clear All</button>
+  </div>
+
+  <div class="main-layout">
+    <div class="grid-section">
+      <div class="grid-wrap">
+        <div class="grid-title">AMSLER GRID — 20×20</div>
+        <canvas id="amslerCanvas" width="400" height="400"></canvas>
+        <div class="grid-size-note">Standard 20×20 Grid · Fix gaze on center dot · Click to mark defects</div>
+      </div>
+      <div class="mode-legend">
+        <div class="legend-item active" id="legMissing" onclick="setMode('missing')">
+          <div class="legend-dot" style="background:#c25d3a"></div> Missing
+        </div>
+        <div class="legend-item" id="legDistorted" onclick="setMode('distorted')">
+          <div class="legend-dot" style="background:#f0a500"></div> Distorted
+        </div>
+        <div class="legend-item" id="legBlurred" onclick="setMode('blurred')">
+          <div class="legend-dot" style="background:#2c6e9e"></div> Blurred
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="panel">
+        <div class="status-box" id="statusBox">
+          <div class="eye-label">🎯 Ready</div>
+          <div>Select an eye to begin testing</div>
+        </div>
+        <h3>How to Use</h3>
+        <div class="instructions">
+          <ol>
+            <li>Fill in patient details above.</li>
+            <li>Click <span class="hl">Left Eye</span> or <span class="hl">Right Eye</span>.</li>
+            <li>Cover the <strong>other eye</strong>. Wear reading glasses if needed.</li>
+            <li><span class="hl">Fix your gaze</span> on the center black dot — do not look away.</li>
+            <li>Without moving your eyes, click on areas where lines appear:
+              <ul style="padding-left:16px;margin-top:4px;">
+                <li><span style="color:#c25d3a;font-weight:600">Missing</span> — lines disappear</li>
+                <li><span style="color:#f0a500;font-weight:600">Distorted</span> — wavy or bent</li>
+                <li><span style="color:#2c6e9e;font-weight:600">Blurred</span> — fuzzy areas</li>
+              </ul>
+            </li>
+            <li>Repeat for the other eye. Then click <span class="hl">Export PDF</span>.</li>
+          </ol>
+          <div style="margin-top:10px;padding:8px 12px;background:#fff3cd;border-radius:8px;font-size:0.78rem;color:#856404;">⚠️ New or worsening distortion requires prompt clinical evaluation.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Marked Defects</h3>
+        <div class="defect-list" id="defectList">
+          <div style="text-align:center;color:#aaa;padding:16px;font-size:0.82rem;">No defects marked yet</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Statistics</h3>
+        <div class="stats-grid">
+          <div><div class="stat-val" id="stL">0</div><div class="stat-lbl">Left Eye</div></div>
+          <div><div class="stat-val" id="stR">0</div><div class="stat-lbl">Right Eye</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="document.getElementById('reportModal').classList.remove('show')">×</button>
+    <h3>📋 Amsler Grid Report</h3>
+    <div id="reportBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const canvas = document.getElementById('amslerCanvas');
+  const ctx = canvas.getContext('2d');
+  const GRID = 20, CELL = canvas.width / GRID;
+  const COLORS = { missing:'#c25d3a', distorted:'#f0a500', blurred:'#2c6e9e' };
+  const LABELS = { missing:'Missing', distorted:'Distorted', blurred:'Blurred' };
+
+  let mode = 'missing';
+  let eye = null;
+  let defects = { left:[], right:[] };
+
+  // Set today's date
+  document.getElementById('ptDate').value = new Date().toISOString().slice(0,10);
+
+  function drawGrid() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#555'; ctx.lineWidth=0.8;
+    for(let i=0;i<=GRID;i++){
+      let p=i*CELL;
+      ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,canvas.height);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(canvas.width,p);ctx.stroke();
+    }
+    // Center dot
+    ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(canvas.width/2,canvas.height/2,6,0,Math.PI*2); ctx.fill();
+    // Eye label
+    if(eye){
+      ctx.fillStyle=eye==='left'?'#c25d3a':'#2c6e9e';
+      ctx.font='bold 13px system-ui'; ctx.textAlign='left';
+      ctx.fillText((eye==='left'?'◀ LEFT':'RIGHT ▶')+' EYE',8,18);
+    }
+    // Defects
+    if(eye) defects[eye].forEach(d=>{
+      const x=d.col*CELL+CELL/2, y=d.row*CELL+CELL/2;
+      ctx.fillStyle=COLORS[d.type]; ctx.globalAlpha=0.65;
+      ctx.beginPath(); ctx.arc(x,y,CELL*0.38,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1; ctx.strokeStyle='rgba(0,0,0,0.3)'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.arc(x,y,CELL*0.38,0,Math.PI*2); ctx.stroke();
+    });
+  }
+
+  canvas.addEventListener('click',e=>{
+    if(!eye){ toast('Select an eye first'); return; }
+    const r=canvas.getBoundingClientRect();
+    const sx=canvas.width/r.width, sy=canvas.height/r.height;
+    const col=Math.floor((e.clientX-r.left)*sx/CELL);
+    const row=Math.floor((e.clientY-r.top)*sy/CELL);
+    const ci=GRID/2;
+    if(col===ci&&row===ci){ toast('Keep gaze on center dot!'); return; }
+    const idx=defects[eye].findIndex(d=>d.col===col&&d.row===row);
+    if(idx!==-1){
+      if(defects[eye][idx].type===mode){ defects[eye].splice(idx,1); toast('Removed'); }
+      else{ defects[eye][idx].type=mode; toast('Updated'); }
+    } else {
+      defects[eye].push({col,row,type:mode}); toast('Marked: '+LABELS[mode]);
+    }
+    drawGrid(); updateList(); updateStats();
+  });
+
+  function setMode(m){
+    mode=m;
+    document.querySelectorAll('.legend-item').forEach(el=>el.classList.remove('active'));
+    document.getElementById('leg'+m.charAt(0).toUpperCase()+m.slice(1)).classList.add('active');
+  }
+
+  function startEye(e){
+    eye=e;
+    document.getElementById('btnL').classList.toggle('active',e==='left');
+    document.getElementById('btnR').classList.toggle('active',e==='right');
+    const sb=document.getElementById('statusBox');
+    sb.innerHTML=`<div class="eye-label">👁 ${e==='left'?'Left':'Right'} Eye</div><div>Cover ${e==='left'?'right':'left'} eye · Fix on center dot · Click defects</div>`;
+    drawGrid(); updateList(); toast((e==='left'?'Left':'Right')+' eye test started');
+  }
+
+  function resetGrid(){
+    if(eye) defects[eye]=[];
+    drawGrid(); updateList(); updateStats(); toast('Reset');
+  }
+
+  function clearAll(){
+    defects={left:[],right:[]}; drawGrid(); updateList(); updateStats(); toast('All cleared');
+  }
+
+  function updateList(){
+    const el=document.getElementById('defectList');
+    const list=eye?defects[eye]:[];
+    if(!list.length){ el.innerHTML='<div style="text-align:center;color:#aaa;padding:16px;font-size:0.82rem;">No defects marked yet</div>'; return; }
+    el.innerHTML=list.map((d,i)=>`
+      <div class="defect-item">
+        <div class="defect-type">
+          <div class="legend-dot" style="width:12px;height:12px;border-radius:50%;background:${COLORS[d.type]}"></div>
+          <span>${LABELS[d.type]}</span>
+          <span style="color:#aaa;font-size:0.75rem">(${d.col},${d.row})</span>
+        </div>
+        <button class="rm-btn" onclick="removeDefect(${i})">×</button>
+      </div>`).join('');
+  }
+
+  function removeDefect(i){
+    if(eye){ defects[eye].splice(i,1); drawGrid(); updateList(); updateStats(); }
+  }
+
+  function updateStats(){
+    document.getElementById('stL').textContent=defects.left.length;
+    document.getElementById('stR').textContent=defects.right.length;
+  }
+
+  function showReport(){
+    const name=document.getElementById('ptName').value||'—';
+    const age=document.getElementById('ptAge').value||'—';
+    const date=document.getElementById('ptDate').value||new Date().toISOString().slice(0,10);
+    const total=defects.left.length+defects.right.length;
+    let rec=total===0?'✅ No defects detected. Continue regular monitoring.':
+            total<=3?'⚠️ Minor defects detected. Schedule a routine eye exam.':
+            '🚨 Multiple defects detected. Consult your eye doctor promptly.';
+    let html=`<p style="color:#5a6e7c;font-size:0.85rem;margin-bottom:16px;">Patient: <strong>${name}</strong> · Age: ${age} · Date: ${date}</p>`;
+    ['left','right'].forEach(e=>{
+      const list=defects[e];
+      html+=`<div class="rpt-eye"><div class="rpt-eye-title">👁 ${e==='left'?'Left':'Right'} Eye — ${list.length} defect(s)</div>
+        ${list.length?`<div class="rpt-tags">${list.map(d=>`<span class="rpt-tag" style="background:${COLORS[d.type]}">${LABELS[d.type]}</span>`).join('')}</div>`:'<span style="color:#aaa;font-size:0.82rem">No defects ✓</span>'}
+      </div>`;
+    });
+    html+=`<div class="rpt-rec">${rec}</div>`;
+    document.getElementById('reportBody').innerHTML=html;
+    document.getElementById('reportModal').classList.add('show');
+  }
+
+async function exportPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+
+  // Header (same on both pages)
+  function addHeader(){
+    doc.setFillColor(31,58,75);
+    doc.rect(0,0,210,34,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(22);
+    doc.setFont('helvetica','bold');
+    doc.text('OptoRecord Pro',15,20);
+    doc.setFontSize(12);
+    doc.setFont('helvetica','normal');
+    doc.text('Amsler Grid Clinical Report',15,28);
+  }
+
+  // Patient info (same on both pages)
+  function addPatientInfo(){
+    const startY=50;
+    const name=document.getElementById('ptName').value||'—';
+    const age=document.getElementById('ptAge').value||'—';
+    const gender=document.getElementById('ptGender').value||'—';
+    const date=document.getElementById('ptDate').value||new Date().toISOString().slice(0,10);
+    doc.setFontSize(14);
+    doc.setTextColor(31,58,75);
+    doc.setFont('helvetica','bold');
+    doc.text('Patient Record',15,startY);
+    doc.setDrawColor(220,220,220);
+    doc.setLineWidth(0.5);
+    doc.line(15,startY+4,195,startY+4);
+    doc.setFontSize(9);
+    doc.setTextColor(120,120,120);
+    doc.setFont('helvetica','bold');
+    doc.text('PATIENT NAME',15,startY+14);
+    doc.text('AGE',85,startY+14);
+    doc.text('GENDER',115,startY+14);
+    doc.text('DATE',155,startY+14);
+    doc.setTextColor(0,0,0);
+    doc.setFontSize(11);
+    doc.setFont('helvetica','normal');
+    doc.text(name,15,startY+20);
+    doc.text(age,85,startY+20);
+    doc.text(gender,115,startY+20);
+    doc.text(date,155,startY+20);
+    // Report type (from PDF eye option)
+    const reportType=document.getElementById('pdfEyeOption')?document.getElementById('pdfEyeOption').value:'both';
+    doc.setFontSize(9);
+    doc.setTextColor(0,0,0);
+    doc.setFont('helvetica','normal');
+    doc.text('Report Type: '+reportType.charAt(0).toUpperCase()+reportType.slice(1),15,startY+28);
+    return startY;
+  }
+
+  // Footer (same on both pages)
+  function addFooter(){
+    doc.setFontSize(8);
+    doc.setTextColor(160,160,160);
+    doc.text('Screening tool only. Not a substitute for professional diagnosis.',105,285,{align:'center'});
+    doc.text('Generated: '+new Date().toLocaleString(),105,290,{align:'center'});
+  }
+
+  // Helper to add eye‑specific page content
+  function addEyePage(side){
+    const startY = addPatientInfo();
+    // Capture canvas for the specific eye
+    const prevEye = eye;
+    eye = side;
+    drawGrid();
+    const img = canvas.toDataURL('image/png');
+    doc.addImage(img,'PNG',65,startY+30,80,80);
+    // Defect summary for this eye
+    doc.setFontSize(11);
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(31,58,75);
+    doc.text('Defect Summary ('+(side==='left'?'Left':'Right')+' Eye)',15,startY+120);
+    doc.line(15,startY+123,195,startY+123);
+    let y = startY+130;
+    const list = defects[side];
+    doc.setFontSize(10);
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(31,58,75);
+    doc.text((side==='left'?'Left':'Right')+' Eye — '+list.length+' defect(s)',15,y);
+    y+=6;
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(9);
+    doc.setTextColor(60,60,60);
+    if(list.length){
+      const txt = list.map(d=>LABELS[d.type]+' ('+d.col+','+d.row+')').join('  ·  ');
+      const lines = doc.splitTextToSize(txt,180);
+      doc.text(lines,15,y);
+      y+=lines.length*5+4;
+    } else {
+      doc.text('No defects detected ✓',15,y);
+      y+=8;
+    }
+    // Recommendation for this eye
+    const rec = list.length===0?
+      'No defects detected. Continue regular monitoring.':
+      list.length<=3?'Minor defects detected. Schedule a routine eye exam.':
+      'Multiple defects detected. Consult your eye doctor promptly.';
+    y+=4;
+    doc.setFillColor(255,243,205);
+    doc.roundedRect(12,y,184,18,3,3,'F');
+    doc.setFontSize(9);
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(133,100,4);
+    doc.text('Recommendation:',16,y+7);
+    doc.setFont('helvetica','normal');
+    doc.text(rec,16,y+13);
+    // Footer
+    addFooter();
+    // Restore eye state
+    eye = prevEye;
+    drawGrid();
+  }
+
+  // Page 1 – Left Eye
+  addHeader();
+  addEyePage('left');
+
+  // Add a new page for the right eye
+  doc.addPage();
+  addHeader();
+  addEyePage('right');
+
+  doc.save('Amsler_'+(document.getElementById('ptName').value||'Patient').replace(/\s/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.pdf');
+  toast('PDF exported!');
+}
+
+async function exportSingleEyePDF(side){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  const name=document.getElementById('ptName').value||'—';
+  const date=document.getElementById('ptDate').value||new Date().toISOString().slice(0,10);
+  const gender=document.getElementById('ptGender').value||'—';
+  // Header
+  doc.setFillColor(31,58,75);
+  doc.rect(0,0,210,34,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(22);
+  doc.setFont('helvetica','bold');
+  doc.text('OptoRecord Pro',15,20);
+  doc.setFontSize(12);
+  doc.setFont('helvetica','normal');
+  doc.text('Amsler Grid Clinical Report',15,28);
+  // Patient info
+  const startY=50;
+  doc.setFontSize(14);
+  doc.setTextColor(31,58,75);
+  doc.setFont('helvetica','bold');
+  doc.text('Patient Record',15,startY);
+  doc.setDrawColor(220,220,220);
+  doc.setLineWidth(0.5);
+  doc.line(15,startY+4,195,startY+4);
+  doc.setFontSize(9);
+  doc.setTextColor(120,120,120);
+  doc.setFont('helvetica','bold');
+  doc.text('PATIENT NAME',15,startY+14);
+  doc.text('AGE',85,startY+14);
+  doc.text('GENDER',115,startY+14);
+  doc.text('DATE',155,startY+14);
+  doc.setTextColor(0,0,0);
+  doc.setFontSize(11);
+  doc.setFont('helvetica','normal');
+  doc.text(name,15,startY+20);
+  doc.text(document.getElementById('ptAge').value||'—',85,startY+20);
+  doc.text(gender,115,startY+20);
+  doc.text(date,155,startY+20);
+  // Capture canvas for the selected eye
+  const prevEye=eye;
+  eye=side;
+  drawGrid();
+  const img=canvas.toDataURL('image/png');
+  doc.addImage(img,'PNG',65,startY+30,80,80);
+  // Defect summary for this eye
+  doc.setFontSize(11);
+  doc.setFont('helvetica','bold');
+  doc.setTextColor(31,58,75);
+  doc.text('Defect Summary ('+(side==='left'?'Left':'Right')+' Eye)',15,startY+120);
+  doc.line(15,startY+123,195,startY+123);
+  let y=startY+130;
+  const list=defects[side];
+  doc.setFontSize(10);
+  doc.setFont('helvetica','bold');
+  doc.setTextColor(31,58,75);
+  doc.text((side==='left'?'Left':'Right')+' Eye — '+list.length+' defect(s)',15,y);
+  y+=6;
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(9);
+  doc.setTextColor(60,60,60);
+  if(list.length){
+    const txt=list.map(d=>LABELS[d.type]+' ('+d.col+','+d.row+')').join('  ·  ');
+    const lines=doc.splitTextToSize(txt,180);
+    doc.text(lines,15,y);
+    y+=lines.length*5+4;
+  } else {
+    doc.text('No defects detected ✓',15,y);
+    y+=8;
+  }
+  // Recommendation
+  const rec=list.length===0?'No defects detected. Continue regular monitoring.':
+            list.length<=3?'Minor defects detected. Schedule a routine eye exam.':
+            'Multiple defects detected. Consult your eye doctor promptly.';
+  y+=4;
+  doc.setFillColor(255,243,205);
+  doc.roundedRect(12,y,184,18,3,3,'F');
+  doc.setFontSize(9);
+  doc.setFont('helvetica','bold');
+  doc.setTextColor(133,100,4);
+  doc.text('Recommendation:',16,y+7);
+  doc.setFont('helvetica','normal');
+  doc.text(rec,16,y+13);
+  // Footer
+  doc.setFontSize(8);
+  doc.setTextColor(160,160,160);
+  doc.text('Screening tool only. Not a substitute for professional diagnosis.',105,285,{align:'center'});
+  doc.text('Generated: '+new Date().toLocaleString(),105,290,{align:'center'});
+  // Restore previous eye state
+  eye=prevEye;
+  drawGrid();
+  doc.save(`Amsler_${side}_${name.replace(/\\s/g,'_')}_${date}.pdf`);
+  toast(`${side.charAt(0).toUpperCase()+side.slice(1)} eye PDF exported!`);
+}
+
+
+  function toast(msg){
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2500);
+  }
+
+  drawGrid();
+</script>
+</body>
+</html>

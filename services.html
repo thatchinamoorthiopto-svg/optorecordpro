@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptoRecord – Professional Services</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- FOUC prevention -->
+    <script>
+        (function() { const t = localStorage.getItem('opto-theme'); if (t) document.documentElement.setAttribute('data-theme', t); })();
+    </script>
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+
+    <style>
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        .service-card {
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .service-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent);
+        }
+        .service-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+        }
+        /* BUG FIX #3: --text is undefined in light mode (renamed to --text-main).
+           Using --text here made all service card titles invisible on light theme. */
+        .service-card h3 { font-family: 'Outfit'; margin-bottom: 0.75rem; color: var(--text-main); }
+        .service-card p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- BUG FIX #1 & #2: Title corrected from "History Dashboard" to "Professional Services".
+             Replaced undefined CSS classes (.header-content, .logo, .header-actions) with
+             classes that exist in style.css (.logo-area, standard flex). The original header
+             was unstyled and showed the wrong page name (copied from records.html). -->
+        <header class="glass">
+            <div class="logo-area">
+                <div class="logo-icon"><i data-lucide="layers"></i></div>
+                <div>
+                    <h1 style="font-size:1.1rem;">Professional Services</h1>
+                    <p style="font-size:0.75rem; color:var(--text-muted);">OptoRecord Service Suite</p>
+                </div>
+            </div>
+            <div style="display:flex; gap:0.75rem;">
+                <button class="btn btn-secondary" onclick="window.location.href='index.html'">
+                    <i data-lucide="home"></i> Home
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.href='record.html'">
+                    <i data-lucide="archive"></i> Records
+                </button>
+            </div>
+        </header>
+
+        <main>
+            <div class="services-grid">
+                <div class="service-card glass" style="cursor: pointer;" onclick="window.location.href='record.html'">
+                    <div class="service-icon"><i data-lucide="archive"></i></div>
+                    <h3>History Archive</h3>
+                    <p>Access and manage previously saved patient clinical records and examination summaries.</p>
+                </div>
+
+                <div class="service-card glass">
+                    <div class="service-icon"><i data-lucide="clipboard-check"></i></div>
+                    <h3>Vision Screening</h3>
+                    <p>Professional vision assessment suite with advanced clinical diagnostic tests.</p>
+                    <button class="btn btn-primary" onclick="window.location.href='screening-test.html'" style="width: 100%; justify-content: center; margin-top: 2rem;">
+                        <i data-lucide="zap"></i> Start Screening
+                    </button>
+                </div>
+
+                <div class="service-card glass" style="cursor: pointer;" onclick="window.location.href='documentation-hub.html'">
+                    <div class="service-icon"><i data-lucide="file-text"></i></div>
+                    <h3>Clinical Documentation</h3>
+                    <p>Start a new patient encounter with history, refraction, and examination modules.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- BUG FIX #4: Removed duplicate </body></html> closing tags that existed at the
+         end of the original file, which causes browser parsing errors. -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptoRecord – Clinical Entry Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- BUG FIX #3: Prevent theme flash (FOUC) by reading saved theme before first paint -->
+    <script>
+        (function() { const t = localStorage.getItem('opto-theme'); if (t) document.documentElement.setAttribute('data-theme', t); })();
+    </script>
+
+    <!-- BUG FIX #1: Added defer so lucide loads after DOM is parsed.
+         The original inline lucide.createIcons() call ran before icon elements existed,
+         leaving all icons blank. -->
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+
+    <style>
+        .hub-container {
+            max-width: 1000px;
+            margin: 4rem auto;
+            text-align: center;
+        }
+        .hub-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+        @media (max-width: 768px) {
+            .hub-grid { grid-template-columns: 1fr; }
+        }
+        .hub-card {
+            padding: 3rem 2rem;
+            border-radius: 24px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .hub-card:hover {
+            transform: translateY(-15px);
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        .hub-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+        }
+        .hub-card h3 { font-family: 'Outfit'; font-size: 1.25rem; margin-bottom: 1rem; }
+        .hub-card p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+        .welcome-text h1 { font-family: 'Outfit'; font-size: 3rem; margin-bottom: 0.5rem; }
+        .welcome-text p { font-size: 1.1rem; color: var(--text-muted); }
+    </style>
+</head>
+
+<body>
+    <div class="container" style="background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.05), transparent);">
+
+        <!-- BUG FIX #2: Replaced undefined CSS classes (.header-content, .logo, .header-actions)
+             with classes that actually exist in style.css (.logo-area, standard flex layout).
+             The original header was completely unstyled and broken. -->
+        <header class="glass">
+            <div class="logo-area">
+                <div class="logo-icon"><i data-lucide="activity"></i></div>
+                <div>
+                    <h1 style="font-size:1.1rem;">OptoRecord</h1>
+                    <p style="font-size:0.75rem; color:var(--text-muted);">Clinical Intelligence Platform</p>
+                </div>
+            </div>
+            <div style="display:flex; gap:0.75rem;">
+                <button class="btn btn-secondary" onclick="window.location.href='record.html'">
+                    <i data-lucide="archive"></i> Records
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.href='index.html'">
+                    <i data-lucide="home"></i> Home
+                </button>
+            </div>
+        </header>
+
+        <main class="hub-container">
+            <div class="welcome-text">
+                <h1>Welcome, Clinician</h1>
+                <p>Select a clinical module to begin your examination</p>
+            </div>
+
+            <div class="hub-grid">
+                <div class="hub-card glass" onclick="window.location.href='history-record.html'">
+                    <div class="hub-icon"><i data-lucide="file-text" style="width: 32px; height: 32px;"></i></div>
+                    <h3>History Record</h3>
+                    <p>Document systemic history, ocular history, and family hereditary conditions.</p>
+                </div>
+
+                <div class="hub-card glass" onclick="window.location.href='refraction-record.html'">
+                    <div class="hub-icon"><i data-lucide="eye" style="width: 32px; height: 32px;"></i></div>
+                    <h3>Refraction Record</h3>
+                    <p>Log PGP, UCVA, Retinoscopy, and subjective refractive acceptance.</p>
+                </div>
+
+                <div class="hub-card glass" onclick="window.location.href='examination-record.html'">
+                    <div class="hub-icon"><i data-lucide="stethoscope" style="width: 32px; height: 32px;"></i></div>
+                    <h3>Examination Record</h3>
+                    <p>Detailed slit-lamp examination, binocular vision, and fundus diagnostics.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // BUG FIX #1 (continued): createIcons runs after DOM + lucide are ready
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

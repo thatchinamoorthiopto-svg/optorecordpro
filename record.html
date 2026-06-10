@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptoRecord – Clinical History Archive</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- FOUC prevention: apply saved theme before first paint -->
+    <script>
+        (function() { const t = localStorage.getItem('opto-theme'); if (t) document.documentElement.setAttribute('data-theme', t); })();
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <style>
+        .record-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            padding: 1.25rem 1.5rem;
+            border-radius: 16px;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+        .record-item:hover {
+            transform: translateX(4px);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent);
+        }
+        .patient-info h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.25rem; }
+        .patient-info p { font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+        .action-btns { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+        .btn-sm { padding: 0.45rem 0.9rem; font-size: 0.8rem; }
+        .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(6px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: all; }
+        .modal {
+            background: var(--surface, #fff);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
+            max-width: 640px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            transform: translateY(20px);
+            transition: transform 0.25s ease;
+            position: relative;
+        }
+        .modal-overlay.open .modal { transform: translateY(0); }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem; margin-bottom: 1.25rem;
+        }
+        .modal-header h2 { font-family: 'Outfit', sans-serif; font-size: 1.2rem; }
+        .modal-close {
+            background: none; border: 1px solid var(--border);
+            border-radius: 8px; width: 32px; height: 32px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted); transition: 0.2s;
+        }
+        .modal-close:hover { background: var(--danger); color: white; border-color: var(--danger); }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1.5rem; margin-bottom: 1rem; }
+        .detail-label { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+        .detail-value { font-size: 0.9rem; font-weight: 500; }
+        .detail-section { margin-bottom: 1rem; }
+        .detail-section h4 { font-size: 0.8rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 0.6rem; }
+        .detail-full { font-size: 0.88rem; color: var(--text-main); }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 600; background: rgba(59,130,246,0.15); color: var(--accent); margin: 2px; }
+        .stats-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .stat-chip { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); border-radius: 99px; padding: 0.4rem 1rem; font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="glass" style="display:flex; justify-content:space-between; align-items:center; padding:1.25rem 2rem; margin-bottom:2rem; border-radius:1rem;">
+            <div style="display:flex; align-items:center; gap:0.75rem;">
+                <div class="logo-icon"><i data-lucide="archive"></i></div>
+                <div>
+                    <h1 style="font-size:1.2rem;">History Archive</h1>
+                    <p style="font-size:0.75rem; color:var(--text-muted);">Patient Examination Records</p>
+                </div>
+            </div>
+            <div style="display:flex; gap:0.75rem;">
+                <button class="btn btn-secondary" onclick="bulkExport()">
+                    <i data-lucide="sheet"></i> Bulk Export
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.href='documentation-hub.html'">
+                    <i data-lucide="clipboard-list"></i> New Exam
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.href='index.html'">
+                    <i data-lucide="home"></i> Home
+                </button>
+            </div>
+        </header>
+
+        <main>
+            <div class="section-card glass">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+                    <div>
+                        <h2 style="font-family:'Outfit'; margin-bottom:0.25rem;">Saved Records</h2>
+                        <div class="stats-bar" id="stats-bar"></div>
+                    </div>
+                    <div class="input-group" style="margin-bottom:0; min-width:260px;">
+                        <input type="text" placeholder="Search by patient name..." id="searchRecords" oninput="renderRecords()">
+                    </div>
+                </div>
+                <div id="records-list"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- View Modal -->
+    <div class="modal-overlay" id="viewModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modal-title">Clinical Record</h2>
+                <button class="modal-close" onclick="closeModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div id="modal-body"></div>
+            <div style="display:flex; gap:0.75rem; margin-top:1.5rem; flex-wrap:wrap;">
+                <button class="btn btn-primary" id="modal-edit-btn">
+                    <i data-lucide="edit-2"></i> Edit Record
+                </button>
+                <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // BUG FIX #1: Standardised storage key from 'opto_history' (underscore) to
+        // 'opto-history' (hyphen) to match the key written by main.js saveRecord().
+        // The mismatch meant records were saved under one key but read from another,
+        // so the archive always appeared empty even after successful saves.
+        const HISTORY_KEY = 'opto-history';
+
+        let allRecords = [];
+
+        function loadRecords() {
+            try {
+                // BUG FIX #5: Sort by id (timestamp) descending before display.
+                // Previously "Latest" in the stats bar reflected array position, which
+                // became wrong after any deletion. Sorting by id ensures accurate ordering.
+                const raw = JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+                allRecords = raw.sort((a, b) => (b.id || 0) - (a.id || 0));
+            } catch(e) {
+                console.error('Corrupted history', e);
+                allRecords = [];
+            }
+        }
+
+        function renderRecords() {
+            loadRecords();
+            const list = document.getElementById('records-list');
+            const search = document.getElementById('searchRecords').value.toLowerCase().trim();
+
+            const statsBar = document.getElementById('stats-bar');
+            statsBar.innerHTML = `
+                <span class="stat-chip">${allRecords.length} Records</span>
+                ${allRecords.length > 0 ? `<span class="stat-chip">Latest: ${allRecords[0]?.patientName || '—'}</span>` : ''}
+            `;
+
+            if (allRecords.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i data-lucide="folder-open" style="width:48px;height:48px;"></i>
+                        <p style="margin-top:1rem;">No clinical records found.<br>Start by saving an examination from the clinical entry hub.</p>
+                        <button class="btn btn-primary" style="margin-top:1.5rem;" onclick="window.location.href='documentation-hub.html'">
+                            <i data-lucide="plus"></i> New Examination
+                        </button>
+                    </div>`;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            // BUG FIX #4: Filter produces a separate array, making the loop index
+            // unreliable for viewRecord/editRecord which index into allRecords.
+            // Fixed by passing r.id (stable unique identifier) rather than array index.
+            const filtered = search
+                ? allRecords.filter(r => (r.patientName || '').toLowerCase().includes(search))
+                : allRecords;
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="empty-state"><p>No records match "<strong>${search}</strong>".</p></div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(r => `
+                <div class="record-item">
+                    <div class="patient-info">
+                        <h3>
+                            <i data-lucide="user" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px;"></i>
+                            ${r.patientName || 'Unnamed'}
+                        </h3>
+                        <p>
+                            <i data-lucide="calendar" style="width:12px;height:12px;"></i>
+                            ${r.examDate || '—'}&nbsp;|&nbsp;Saved: ${r.timestamp || '—'}
+                            ${r.summary ? `&nbsp;|&nbsp;<span style="color:var(--accent);">${r.summary.split('|')[1]?.replace('Diagnosis:','').trim() || ''}</span>` : ''}
+                        </p>
+                    </div>
+                    <div class="action-btns">
+                        <button class="btn btn-secondary btn-sm" onclick="viewRecord(${r.id})">
+                            <i data-lucide="eye"></i> View
+                        </button>
+                        <button class="btn btn-secondary btn-sm" style="color:var(--accent);" onclick="editRecord(${r.id})">
+                            <i data-lucide="edit-2"></i> Edit
+                        </button>
+                        <button class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="deleteRecord(${r.id})">
+                            <i data-lucide="trash-2"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // BUG FIX #4 (continued): All record lookups now use r.id for stability.
+        function getRecordById(id) {
+            return allRecords.find(r => r.id === id) || null;
+        }
+
+        function viewRecord(id) {
+            const r = getRecordById(id);
+            if (!r) return;
+
+            document.getElementById('modal-title').textContent = `${r.patientName || 'Unnamed Patient'}`;
+            document.getElementById('modal-edit-btn').onclick = () => editRecord(id);
+
+            // BUG FIX #2: Tags are stored at r.data.tags (set by saveRecord in main.js),
+            // not r.tags. Accessing r.tags always returned undefined, so Clinical Tags
+            // section was always blank in the modal despite data being saved correctly.
+            const tags = r.data?.tags || {};
+            const inputs = r.data?.inputs || {};
+
+            const inp = (key) => inputs[key] || '—';
+            const tagSection = Object.entries(tags)
+                .filter(([, v]) => Array.isArray(v) && v.length > 0)
+                .map(([k, v]) => `<strong style="font-size:0.75rem;color:var(--text-muted);">${k.toUpperCase()}:</strong> ${v.map(t => `<span class="badge">${t}</span>`).join('')}<br>`)
+                .join('');
+
+            document.getElementById('modal-body').innerHTML = `
+                <div class="detail-section">
+                    <h4>Patient Info</h4>
+                    <div class="detail-grid">
+                        <div><div class="detail-label">Name</div><div class="detail-value">${r.patientName || '—'}</div></div>
+                        <div><div class="detail-label">MRD</div><div class="detail-value">${inp('mrd')}</div></div>
+                        <div><div class="detail-label">Date of Exam</div><div class="detail-value">${r.examDate || '—'}</div></div>
+                        <div><div class="detail-label">Occupation</div><div class="detail-value">${inp('occupation')}</div></div>
+                        <div><div class="detail-label">Phone No.</div><div class="detail-value">${inp('phone')}</div></div>
+                        <div><div class="detail-label">Age / Sex</div><div class="detail-value">${inp('age')}Y / ${inp('sex')}</div></div>
+                        <div><div class="detail-label">Saved At</div><div class="detail-value">${r.timestamp || '—'}</div></div>
+                    </div>
+                </div>
+
+                ${tagSection ? `
+                <div class="detail-section">
+                    <h4>Clinical Findings</h4>
+                    <div>${tagSection}</div>
+                </div>` : ''}
+
+                <div class="detail-section">
+                    <h4>Refraction (Acceptance)</h4>
+                    <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <th style="text-align:left; padding:4px 8px; color:var(--text-muted); font-size:0.75rem;">Eye</th>
+                            <th style="padding:4px 8px; color:var(--text-muted); font-size:0.75rem;">SPH</th>
+                            <th style="padding:4px 8px; color:var(--text-muted); font-size:0.75rem;">CYL</th>
+                            <th style="padding:4px 8px; color:var(--text-muted); font-size:0.75rem;">AXIS</th>
+                            <th style="padding:4px 8px; color:var(--text-muted); font-size:0.75rem;">VA</th>
+                        </tr>
+                        <tr>
+                            <td style="padding:4px 8px; font-weight:700; color:var(--accent);">OD</td>
+                            <td style="padding:4px 8px; text-align:center;">${inp('acc-od-sph')}</td>
+                            <td style="padding:4px 8px; text-align:center;">${inp('acc-od-cyl')}</td>
+                            <td style="padding:4px 8px; text-align:center;">${inp('acc-od-axis')}</td>
+                            <td style="padding:4px 8px; text-align:center;">${inp('acc-od-va')}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:4px 8px; font-weight:700; color:var(--accent);">OS</td>
+                            <td style="padding:4px 8px; text-align:center;">${inp('acc-os-sph')}</td>
+                            <td style="padding:4px 8px; text-align:center;">${inp('acc-os-cyl')}</td>
+                            <td style="padding:4px 8px; text-align:center;">${inp('acc-os-axis')}</td>
+                            <td style="padding:4px 8px; text-align:center;">${inp('acc-os-va')}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                ${inp('diag') !== '—' ? `
+                <div class="detail-section">
+                    <h4>Diagnosis</h4>
+                    <div class="detail-full" style="font-weight:600; color:var(--accent);">${inp('diag')}</div>
+                </div>` : ''}
+
+                ${inp('advice') !== '—' ? `
+                <div class="detail-section">
+                    <h4>Advice / Management</h4>
+                    <div class="detail-full">${inp('advice')}</div>
+                </div>` : ''}
+
+                ${r.summary ? `
+                <div class="detail-section">
+                    <h4>Summary</h4>
+                    <div class="detail-full" style="background:rgba(59,130,246,0.05); border-radius:10px; padding:0.75rem; border:1px solid var(--border); white-space:pre-line;">${r.summary}</div>
+                </div>` : ''}
+            `;
+
+            document.getElementById('viewModal').classList.add('open');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('viewModal').classList.remove('open');
+        }
+
+        function editRecord(id) {
+            const r = getRecordById(id);
+            if (!r) return;
+            // Store the full record object under 'opto-edit-record' so
+            // the specialized record page can restore it when loaded with ?edit=true.
+            localStorage.setItem('opto-edit-record', JSON.stringify(r));
+            
+            const module = r.module || 'history';
+            if (module === 'refraction') {
+                window.location.href = 'refraction-record.html?edit=true';
+            } else if (module === 'exam' || module === 'examination') {
+                window.location.href = 'examination-record.html?edit=true';
+            } else {
+                window.location.href = 'history-record.html?edit=true';
+            }
+        }
+
+        function deleteRecord(id) {
+            if (!confirm('Permanently delete this clinical record?')) return;
+            loadRecords();
+            allRecords = allRecords.filter(r => r.id !== id);
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(allRecords));
+            renderRecords();
+        }
+
+        function bulkExport() {
+            if (allRecords.length === 0) {
+                alert("No records to export.");
+                return;
+            }
+            
+            const data = allRecords.map(r => {
+                const row = {
+                    "Patient Name": r.patientName,
+                    "Exam Date": r.examDate,
+                    "Diagnosis": r.diagnosis,
+                    "Timestamp": r.timestamp
+                };
+                
+                // Add tag findings as flattened strings
+                const tags = r.data?.tags || r.tags || {};
+                Object.entries(tags).forEach(([k, v]) => {
+                    if (Array.isArray(v) && v.length > 0) {
+                        row[k.toUpperCase()] = v.join(', ');
+                    }
+                });
+                
+                // Add key input fields if available
+                const inputs = r.data?.inputs || {};
+                if (inputs['age']) row['Age'] = inputs['age'];
+                if (inputs['sex']) row['Sex'] = inputs['sex'];
+                if (inputs['mrd']) row['MRD'] = inputs['mrd'];
+                
+                return row;
+            });
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "PatientDatabase");
+            XLSX.writeFile(wb, `OptoRecord_BulkExport_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        document.getElementById('viewModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderRecords();
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
